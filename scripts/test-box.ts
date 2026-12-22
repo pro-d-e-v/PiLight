@@ -47,5 +47,50 @@ ok(h2.panels[0].name !== h2.panels[1].name && h2.panels[2].name !== h2.panels[3]
 const honey = makeHexBox({ ...DEFAULT_HEX, thickness: 3, finger: 2 });
 ok(honey.warnings.some((w) => w.includes("fragile")), "thin fingers warn");
 
+// Manual finger counts: fewer fingers -> fewer outline points; even counts round up with a warning
+const bManual = makeBox({ ...DEFAULT_BOX, fingerCountW: 5, fingerCountD: 3, fingerCountH: 3 });
+ok(bManual.panels[0].paths[0].pts.length < box.panels[0].paths[0].pts.length, "manual finger counts change the outline");
+const bEven = makeBox({ ...DEFAULT_BOX, fingerCountW: 4 });
+const bOdd = makeBox({ ...DEFAULT_BOX, fingerCountW: 5 });
+ok(JSON.stringify(bEven.panels[0].paths[0].pts) === JSON.stringify(bOdd.panels[0].paths[0].pts), "even count rounds to the next odd");
+ok(bEven.warnings.some((w) => w.includes("odd")), "even count warns");
+ok(bManual.warnings.length === 0, "reasonable manual counts do not warn");
+const bFragile = makeBox({ ...DEFAULT_BOX, fingerCountW: 99 });
+ok(bFragile.warnings.some((w) => w.includes("fragile")), "too many manual fingers warn");
+const bManualThin = makeBox({ ...DEFAULT_BOX, finger: 1, fingerCountW: 5, fingerCountD: 3, fingerCountH: 3 });
+ok(bManualThin.warnings.every((w) => !w.includes("fragile")), "manual counts ignore the unused auto finger width");
+
+// Lid hole: fitted and sliding, centered, and refused when too big
+const circle = (pts: { x: number; y: number }[]) => {
+  const xs = pts.map((q) => q.x), ys = pts.map((q) => q.y);
+  return { cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2, r: (Math.max(...xs) - Math.min(...xs)) / 2 };
+};
+const bHole = makeBox({ ...DEFAULT_BOX, closedTop: true, lidHole: 10 });
+ok(bHole.panels[1].paths.length === 2, "fitted lid gets a hole path");
+const c1 = circle(bHole.panels[1].paths[1].pts);
+ok(near(c1.cx, 60, 1e-6) && near(c1.cy, 40, 1e-6) && near(c1.r, 5, 1e-6), "fitted lid hole is centered with diameter 10");
+const bSlide = makeBox({ ...DEFAULT_BOX, slidingLid: true, lidHole: 8 });
+const slide = bSlide.panels.find((pn) => pn.name.toLowerCase().includes("sliding lid"))!;
+ok(!!slide && slide.paths.length === 2, "sliding lid gets a hole path");
+ok(slide.paths[0].pts.length > 0 && Math.min(...slide.paths[0].pts.map((q) => q.x)) >= -1e-6, "sliding lid hole inside lid");
+const bBig = makeBox({ ...DEFAULT_BOX, closedTop: true, lidHole: 1000 });
+ok(bBig.warnings.some((w) => w.includes("too big")) && bBig.panels[1].paths.length === 1, "too-big lid hole is refused with a warning");
+ok(box.panels[0].paths.length === 1, "bottom gets no hole");
+
+// Hex: manual counts and centred lid hole
+const hManual = makeHexBox({ ...DEFAULT_HEX, fingerCountSide: 5, fingerCountH: 3 });
+ok(hManual.panels[1].paths[0].pts.length < hex.panels[1].paths[0].pts.length, "hex manual finger counts change walls");
+const hEven = makeHexBox({ ...DEFAULT_HEX, fingerCountSide: 4 });
+const hOdd = makeHexBox({ ...DEFAULT_HEX, fingerCountSide: 5 });
+ok(JSON.stringify(hEven.panels[0].paths[0].pts) === JSON.stringify(hOdd.panels[0].paths[0].pts), "hex even count rounds to odd");
+ok(hEven.warnings.some((w) => w.includes("odd")), "hex even count warns");
+const hHole = makeHexBox({ ...DEFAULT_HEX, closedTop: true, lidHole: 12 });
+ok(hHole.panels[0].paths.length === 1, "hex bottom gets no hole");
+ok(hHole.panels[1].paths.length === 2, "hex lid gets a hole path");
+const hc = circle(hHole.panels[1].paths[1].pts);
+ok(near(hc.cx, side, 1e-6) && near(hc.cy, DEFAULT_HEX.across / 2, 1e-6) && near(hc.r, 6, 1e-6), "hex lid hole is centered with diameter 12");
+const hBig = makeHexBox({ ...DEFAULT_HEX, closedTop: true, lidHole: 1000 });
+ok(hBig.warnings.some((w) => w.includes("too big")) && hBig.panels[1].paths.length === 1, "too-big hex lid hole is refused");
+
 console.log(`${n - bad}/${n} checks passed`);
 if (bad) process.exit(1);

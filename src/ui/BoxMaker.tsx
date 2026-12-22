@@ -1,6 +1,6 @@
 import { t } from "../lib/i18n";
 import { useMemo, useState } from "react";
-import { DEFAULT_BOX, layoutPanels, makeBox, type BoxParams } from "../lib/boxMaker";
+import { DEFAULT_BOX, fingerCount, layoutPanels, makeBox, oddFingerCount, type BoxParams } from "../lib/boxMaker";
 import { DEFAULT_HEX, makeHexBox, type HexParams } from "../lib/hexBox";
 import { commit, cutLayerFor, getState, newId, setState, toast, useStore } from "../lib/store";
 import type { Item, Path } from "../lib/types";
@@ -32,6 +32,8 @@ export function BoxMaker() {
   const spacing = mode === "box" ? p.spacing : hp.spacing;
   const bedW = machine?.bedW ?? 400, bedH = machine?.bedH ?? 400;
   const origins = useMemo(() => layoutPanels(panels, bedW - 20, spacing), [panels, bedW, spacing]);
+  const boxManual = p.fingerCountW != null || p.fingerCountD != null || p.fingerCountH != null;
+  const hexManual = hp.fingerCountSide != null || hp.fingerCountH != null;
   if (!open) return null;
 
   const extentW = Math.max(...panels.map((pn, i) => origins[i].x + pn.w));
@@ -98,9 +100,30 @@ export function BoxMaker() {
                 </div>
                 <div className="grid3">
                   <Num label={t("Thickness")} unit="mm" value={p.thickness} min={0.5} step={0.5} onChange={(thickness) => up({ thickness })} hint={t("Measure your sheet with calipers — it is rarely the nominal size")} />
-                  <Num label={t("Finger width")} unit="mm" value={p.finger} min={2} step={1} onChange={(finger) => up({ finger })} hint={t("Target width; adjusted so every edge has an odd number of fingers")} />
+                  <Num label={t("Finger width")} unit="mm" value={p.finger} min={2} step={1} onChange={(finger) => up({ finger })} disabled={boxManual} hint={t("Target width; adjusted so every edge has an odd number of fingers")} />
                   <Num label={t("Kerf")} unit="mm" value={p.kerf} min={0} step={0.01} onChange={(kerf) => up({ kerf })} hint={t("Width of material the beam removes. Half of it is set as the Kerf offset of the box's Cut layer, so tabs are cut bigger and slots smaller, for a snug press fit")} />
                 </div>
+                <div className="lid-pick">
+                  <span className="field-label">{t("Finger count")}</span>
+                  <Segmented<"auto" | "manual">
+                    value={boxManual ? "manual" : "auto"}
+                    options={[["auto", t("By finger width")], ["manual", t("Set finger count")]]}
+                    onChange={(v) => v === "manual"
+                      ? up({
+                          fingerCountW: fingerCount(box.outer.w, p.finger, p.thickness),
+                          fingerCountD: fingerCount(box.outer.d, p.finger, p.thickness),
+                          fingerCountH: fingerCount(box.outer.h, p.finger, p.thickness),
+                        })
+                      : up({ fingerCountW: undefined, fingerCountD: undefined, fingerCountH: undefined })}
+                  />
+                </div>
+                {boxManual && (
+                  <div className="grid3">
+                    <Num label={t("Fingers along length")} value={p.fingerCountW ?? 3} min={3} max={99} step={2} onChange={(v) => up({ fingerCountW: oddFingerCount(v) })} hint={t("Odd counts, evenly spaced along the edge. Even counts round up.")} />
+                    <Num label={t("Fingers along width")} value={p.fingerCountD ?? 3} min={3} max={99} step={2} onChange={(v) => up({ fingerCountD: oddFingerCount(v) })} />
+                    <Num label={t("Fingers along height")} value={p.fingerCountH ?? 3} min={3} max={99} step={2} onChange={(v) => up({ fingerCountH: oddFingerCount(v) })} />
+                  </div>
+                )}
                 <div className="grid3">
                   <Num label={t("Dividers front→back")} value={p.dividersX} min={0} max={12} step={1} onChange={(v) => up({ dividersX: Math.round(v), colWidths: undefined })} hint={t("Walls running front to back — they split the length into columns. Tabs go into the floor and the front/back walls")} />
                   <Num label={t("Dividers left→right")} value={p.dividersY} min={0} max={12} step={1} onChange={(v) => up({ dividersY: Math.round(v), rowDepths: undefined })} hint={t("Walls running side to side — they split the width into rows. Tabs go into the floor and the side walls. Where the two sets cross they slot together egg-crate style")} />
@@ -127,6 +150,7 @@ export function BoxMaker() {
                       onChange={(v) => up({ closedTop: v === "fitted", slidingLid: v === "sliding" })}
                     />
                   </div>
+                  <Num label={t("Lid hole Ø")} unit="mm" value={p.lidHole} min={0} max={300} step={1} disabled={!p.closedTop && !p.slidingLid} onChange={(lidHole) => up({ lidHole })} hint={t("Central hole in the lid for a screw or handle, mm (0 = none)")} />
                 </div>
                 <div className="box-facts">
                   <div><em>{t("Outside")}</em>{fmtDimsU([box.outer.w, box.outer.d, box.outer.h], units)}</div>
@@ -147,9 +171,28 @@ export function BoxMaker() {
                 </div>
                 <div className="grid3">
                   <Num label={t("Thickness")} unit="mm" value={hp.thickness} min={0.5} step={0.5} onChange={(thickness) => uhp({ thickness })} hint={t("Measure your sheet with calipers — it is rarely the nominal size")} />
-                  <Num label={t("Finger width")} unit="mm" value={hp.finger} min={2} step={1} onChange={(finger) => uhp({ finger })} hint={t("Target width; adjusted so every edge has an odd number of fingers")} />
+                  <Num label={t("Finger width")} unit="mm" value={hp.finger} min={2} step={1} onChange={(finger) => uhp({ finger })} disabled={hexManual} hint={t("Target width; adjusted so every edge has an odd number of fingers")} />
                   <Num label={t("Kerf")} unit="mm" value={hp.kerf} min={0} step={0.01} onChange={(kerf) => uhp({ kerf })} hint={t("Width of material the beam removes. Half of it is set as the Kerf offset of the box's Cut layer, so tabs are cut bigger and slots smaller, for a snug press fit")} />
                 </div>
+                <div className="lid-pick">
+                  <span className="field-label">{t("Finger count")}</span>
+                  <Segmented<"auto" | "manual">
+                    value={hexManual ? "manual" : "auto"}
+                    options={[["auto", t("By finger width")], ["manual", t("Set finger count")]]}
+                    onChange={(v) => v === "manual"
+                      ? uhp({
+                          fingerCountSide: fingerCount(hex.outer.corners / 2, hp.finger, hp.thickness),
+                          fingerCountH: fingerCount(hex.outer.height, hp.finger, hp.thickness),
+                        })
+                      : uhp({ fingerCountSide: undefined, fingerCountH: undefined })}
+                  />
+                </div>
+                {hexManual && (
+                  <div className="grid3">
+                    <Num label={t("Fingers along side")} value={hp.fingerCountSide ?? 3} min={3} max={99} step={2} onChange={(v) => uhp({ fingerCountSide: oddFingerCount(v) })} hint={t("Odd counts, evenly spaced along the edge. Even counts round up.")} />
+                    <Num label={t("Fingers along height")} value={hp.fingerCountH ?? 3} min={3} max={99} step={2} onChange={(v) => uhp({ fingerCountH: oddFingerCount(v) })} />
+                  </div>
+                )}
                 <div className="grid3">
                   <Num label={t("Part spacing")} unit="mm" value={hp.spacing} min={0} step={1} onChange={(spacing) => uhp({ spacing })} />
                   <div className="lid-pick">
@@ -160,6 +203,7 @@ export function BoxMaker() {
                       onChange={(v) => uhp({ closedTop: v === "fitted" })}
                     />
                   </div>
+                  <Num label={t("Lid hole Ø")} unit="mm" value={hp.lidHole} min={0} max={300} step={1} disabled={!hp.closedTop} onChange={(lidHole) => uhp({ lidHole })} hint={t("Central hole in the lid for a screw or handle, mm (0 = none)")} />
                 </div>
                 <div className="box-facts">
                   <div><em>{t("Outside")}</em>{fmtDimsU([hex.outer.across, hex.outer.height], units)}</div>
