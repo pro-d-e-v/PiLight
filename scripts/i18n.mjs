@@ -7,11 +7,12 @@
 // - src/locales/progress.json: how much of each language is translated (the Language list shows it).
 // `--check`: change nothing, exit 1 if the files are out of date (text added or removed since the last run).
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = new URL("..", import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const LOCALES = join(ROOT, "src/locales");
-const CODES = ["de", "es", "fr", "it", "zh-CN"];
+const CODES = ["de", "es", "fr", "it", "ru", "zh-CN"];
 const check = process.argv.includes("--check");
 
 function walk(dir, exts, out = []) {
@@ -30,7 +31,7 @@ const bad = [];
 const scan = (file, re, quotes) => {
   let src = readFileSync(file, "utf8");
   // i18n.ts explains t("…") in its comments: read only its code
-  if (file.endsWith("/lib/i18n.ts")) src = src.split("\n").filter((l) => !/^\s*(\/\/|\/?\*)/.test(l)).join("\n");
+  if (file.endsWith(`${sep}lib${sep}i18n.ts`)) src = src.split("\n").filter((l) => !/^\s*(\/\/|\/?\*)/.test(l)).join("\n");
   for (const m of src.matchAll(re)) {
     const q = m[1], body = m[2];
     if (!quotes.includes(q)) continue;
@@ -42,7 +43,7 @@ const scan = (file, re, quotes) => {
   }
 };
 for (const f of walk(join(ROOT, "src"), [".ts", ".tsx"])) {
-  if (f.includes("/locales/")) continue;
+  if (f.includes(`${sep}locales${sep}`)) continue;
   scan(f, /(?<![\w.$])(?:t|tr)\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/g, `"'\``);
 }
 for (const f of walk(join(ROOT, "src-tauri/src"), [".rs"])) scan(f, /(?<![\w.])tr\(\s*(")((?:\\.|[^"\\])*)"/g, `"`);
