@@ -42,7 +42,7 @@ export const DEFAULT_BOX: BoxParams = {
   width: 120, depth: 80, height: 60, inside: false, thickness: 3, finger: 10, kerf: 0.15, closedTop: false, dividersX: 0, dividersY: 0, spacing: 6,
 };
 
-type EdgeType = "F" | "f" | "E";
+export type EdgeType = "F" | "f" | "E";
 
 export interface Panel {
   name: string;
@@ -63,7 +63,7 @@ export function fingerCount(L: number, finger: number, t: number): number {
  * Outline of a w×h panel walked clockwise (screen coords). `edges` are
  * [top, right, bottom, left]; `t` is the joint depth.
  */
-function fingerPanel(w: number, h: number, edges: [EdgeType, EdgeType, EdgeType, EdgeType], t: number, finger: number): Pt[] {
+export function fingerPanel(w: number, h: number, edges: [EdgeType, EdgeType, EdgeType, EdgeType], t: number, finger: number): Pt[] {
   const corners = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
   const dirs = [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }];
   const normals = [{ x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }, { x: 1, y: 0 }]; // inward
