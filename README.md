@@ -2,6 +2,28 @@
 
 Laser design and control for diode, CO2, fiber, MOPA and UV lasers, on Mac, Windows and Linux. Free and open source.
 
+---
+
+## Форк `pro-d-e-v/PiLight` — русская локализация и доработки Box Maker
+
+Текущие изменения живут в ветке [`ru-localization`](https://github.com/pro-d-e-v/PiLight/tree/ru-localization), готовые сборки — в [Releases](https://github.com/pro-d-e-v/PiLight/releases/latest).
+
+**Что изменено по сравнению с оригиналом 0.33.0**
+
+- **Полная русская локализация интерфейса:** переведены все 3406 строк (меню, панели, диалоги, подсказки). Выбор языка — в меню 🌐. Сообщения Rust-бэкенда и страницы справки пока остаются на английском.
+- **Конструктор коробок (Инструменты ▸ Box Maker…, `Ctrl+Shift+B`):**
+  - **Шестигранные коробки:** 6 одинаковых стенок на шипах, шестиугольное дно, вставная шестигранная крышка; размер «под ключ», наружные/внутренние размеры, kerf на слой Cut.
+  - **Ручное число шипов:** по длине / ширине / высоте для прямоугольной коробки и по стороне / высоте для шестигранной. Шипы располагаются равномерно по ребру; допустимо только нечётное количество (чётное округляется вверх).
+  - **Отверстие под ручку:** центральное отверстие в крышке (вставной или сдвижной) с задаваемым диаметром; слишком большое отверстие отклоняется с предупреждением.
+  - Исправлены битые русские подписи и наезд подписей панелей в предпросмотре.
+- **Исправление `scripts/i18n.mjs`:** `npm run i18n` теперь работает в Windows и с путями, содержащими кириллицу.
+
+**English summary:** this fork adds a complete Russian localization and Box Maker improvements — hexagonal finger-jointed boxes, manual odd finger counts per edge direction (evenly spaced), and an optional centred hole in the lid for a handle screw. Windows builds are attached to Releases.
+
+**Установка (Windows):** скачайте установщик из Releases либо замените `pilight.exe` в установленном PiLight 0.33.0. Настройки и язык хранятся отдельно и при замене не теряются. Сборка из исходников: `npm install`, затем `npm run tauri -- build` (нужны Node, Rust и VS Build Tools).
+
+---
+
 **[Download PiLight](https://pilight.app)** · [Help and user guide](https://pilight.app/help/) ·
 [Report a problem](../../issues/new?template=bug.yml) · [Suggest a feature](../../issues/new?template=feature.yml) ·
 [Our mission](https://pilight.app/mission.html) · [PiLight on Discord](https://discord.gg/HMcHHAUmRg)
