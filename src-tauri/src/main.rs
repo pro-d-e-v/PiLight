@@ -1310,11 +1310,11 @@ async fn test_link(app: AppHandle, state: State<'_, AppState>, kind: String, add
 
 /// The USB speed a GRBL laser answers at on this port (its setting first, then the usual ones), if any.
 #[tauri::command]
-async fn serial_baud(state: State<'_, AppState>, port: String, baud: u32) -> R<Option<u32>> {
+async fn serial_baud(state: State<'_, AppState>, port: String, baud: u32, marlin: bool) -> R<Option<u32>> {
     if !state.sessions.lock().unwrap().is_empty() {
         return Ok(None);
     }
-    Ok(tauri::async_runtime::spawn_blocking(move || probe::find_baud(&port, baud).map(|(b, _)| b)).await.map_err(|e| e.to_string())?)
+    Ok(tauri::async_runtime::spawn_blocking(move || probe::find_baud(&port, baud, marlin).map(|(b, _)| b)).await.map_err(|e| e.to_string())?)
 }
 
 /// Find my Laser: lasers on this computer's networks (read-only; a few seconds).

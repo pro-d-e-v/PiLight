@@ -14,7 +14,7 @@ import {
   booleanSelection, clearBooleanPreview, previewBoolean, breakApart, cleanUp, combineSelection, handleMenu, maskImage, maskPair, moveLaserToSelection,
   moveSelectionTo, moveSelectionToLaser, putTextOnPath, rotateSelection, smoothSelection, textAndGuide,
 } from "../lib/actions";
-import { isGrbl } from "../lib/macros";
+import { takesGcode } from "../lib/macros";
 import {
   TOOLBARS, TOOLBAR_IDS, getToolbars, isShown, placeToolbar, resetToolbars, setToolbars, toggleToolbar, useToolbars, type ToolbarId,
 } from "../lib/toolbars";
@@ -147,7 +147,7 @@ function MoveMenu() {
   const galvo = machine?.motion === "galvo";
   const headKnown = connected && !!status?.hasPos && !galvo;
   // moving the head: GRBL gantries (jogged like the Move pane); a galvo has no head, so it isn't offered there
-  const headMoves = isGrbl(machine) && !galvo;
+  const headMoves = takesGcode(machine) && !galvo;
   const canMoveLaser = headKnown && headMoves;
   const row = (key: string, glyph: ReactNode, label: string, run: () => void, close: () => void, enabled = true) => (
     <button key={key} className="move-row" disabled={!enabled} onClick={() => { run(); close(); }}>{glyph}<span>{label}</span></button>

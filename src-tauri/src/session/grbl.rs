@@ -244,7 +244,7 @@ impl<R: Runtime> Session<R> for Grbl {
                     self.prog.running = false;
                     crate::session::emit(&app, "laser-progress", self.prog.clone());
                 }
-                h.alert("This laser runs Marlin firmware, which PiLight can't control yet: Stop and Pause wouldn't work on it. PiLight disconnected.".into());
+                h.alert("This laser runs Marlin firmware, not GRBL: Stop and Pause wouldn't work on it. PiLight disconnected. Choose Marlin as its controller in Device Settings ▸ Machine, then connect again.".into());
                 return Next::Quit;
             }
             if let Some(end) = self.flow.ends_on {

@@ -12,6 +12,12 @@ your laser uses decides how it connects and which settings you see.
 
 - **GRBL lasers.** Most diode lasers and many hobby CO2 lasers run GRBL (or grblHAL / FluidNC). These are *gantry*
   lasers: the laser head moves on rails over the bed. PiLight sends them G-code over USB or over the network.
+- **Marlin lasers (first version).** Marlin is the software in many 3D printers, and some lasers and laser heads for
+  printers run on it. PiLight sends them G-code over USB or over the network. **This hasn't been tried on a real laser
+  yet**: start with a small job at low power, and stay with the laser. In the list it's **Marlin ▸ Laser**; set the work
+  area to your own laser's. The firmware has to be made with its laser support. If the laser doesn't come on, try another
+  choice under **Device Settings ▸ Machine ▸ How the laser is switched**. When it connects, PiLight tells you in the Console
+  if the firmware has no *emergency parser*: **Stop** then takes effect only after the moves the laser already has.
 - **xTool lasers.** PiLight has its own drivers for xTool's D-series, the S1, and the newer network models (such as
   the X1, P2, P3 and F-series). Depending on the model they connect by USB, Wi-Fi or Ethernet. On the X1, PiLight
   runs the CO2 laser only; its fiber laser isn't supported, so it's listed as **X1 CO2**.
@@ -240,11 +246,12 @@ for a laser on USB. Disconnect the laser to change it.
 - **Arcs as G2/G3**: sends curves as arcs. Smaller files and smoother curves on controllers that handle arcs well.
 - **Read from controller ($$)**: while connected, reads the work area, max power, speed and acceleration from the
   controller and fills them in.
-- **Frame with the laser**: framing traces the outline with a faint beam you can see, rather than with the laser off.
+- **Frame with the laser** (GRBL and Marlin): framing traces the outline with a faint beam you can see, rather than with the laser off.
   Set the power beside it (5 % at most; 1–2 % is usually enough). It can mark some materials, so keep it as low as
   still shows.
 
-For other lasers the driver handles its own connection settings.
+Marlin lasers have **How the laser is switched** and **Frame with the laser** here, and their **Max power value** (under
+**Work Area & Motion**) is usually 255. For other lasers the driver handles its own connection settings.
 
 ### Manufacturer's settings
 

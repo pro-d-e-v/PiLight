@@ -7,6 +7,8 @@
 //!
 //! Listens on 127.0.0.1 only; pass `--host 0.0.0.0` to accept LAN clients.
 //!
+//! `--marlin` pretends to be a Marlin laser instead (`grbl_sim::marlin`); `--marlin plain` one without EMERGENCY_PARSER.
+//!
 //! `--speed` is a simulation multiplier (10 = ten times faster than real).
 
 use std::io::{ErrorKind, Read, Write};
@@ -21,10 +23,12 @@ struct Args {
     bed: (f64, f64),
     speed: f64,
     max_rate: f64,
+    /// Some: Marlin, with EMERGENCY_PARSER or not
+    marlin: Option<bool>,
 }
 
 fn parse_args() -> Args {
-    let mut a = Args { host: "127.0.0.1".into(), port: 2323, bed: (400.0, 400.0), speed: 1.0, max_rate: 6000.0 };
+    let mut a = Args { host: "127.0.0.1".into(), port: 2323, bed: (400.0, 400.0), speed: 1.0, max_rate: 6000.0, marlin: None };
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i < argv.len() {
@@ -34,12 +38,18 @@ fn parse_args() -> Args {
             "--port" => a.port = v.parse().expect("--port N"),
             "--speed" => a.speed = v.parse().expect("--speed X"),
             "--max-rate" => a.max_rate = v.parse().expect("--max-rate mm/min"),
+            "--marlin" => {
+                a.marlin = Some(v != "plain");
+                i += usize::from(v == "plain" || v == "full");
+                i += 1;
+                continue;
+            }
             "--bed" => {
                 let (w, h) = v.split_once('x').expect("--bed WxH");
                 a.bed = (w.parse().unwrap(), h.parse().unwrap());
             }
             "-h" | "--help" => {
-                println!("virtual-laser [--host 127.0.0.1] [--port 2323] [--bed 400x400] [--speed 1] [--max-rate 6000]");
+                println!("virtual-laser [--host 127.0.0.1] [--port 2323] [--bed 400x400] [--speed 1] [--max-rate 6000] [--marlin [plain]]");
                 std::process::exit(0);
             }
             other => panic!("unknown argument {other}"),
@@ -85,18 +95,45 @@ fn serve(mut sock: TcpStream, args: &Args) -> std::io::Result<()> {
     }
 }
 
+fn serve_marlin(mut sock: TcpStream, args: &Args, emergency: bool) -> std::io::Result<()> {
+    sock.set_nodelay(true)?;
+    sock.set_read_timeout(Some(Duration::from_millis(2)))?;
+    let mut laser = grbl_sim::marlin::Marlin::new(emergency);
+    let mut buf = [0u8; 4096];
+    let (mut last, mut last_log) = (Instant::now(), Instant::now());
+    loop {
+        match sock.read(&mut buf) {
+            Ok(0) => return Ok(()),
+            Ok(n) => laser.feed_bytes(&buf[..n]),
+            Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
+            Err(e) => return Err(e),
+        }
+        laser.tick(last.elapsed().as_secs_f64() * args.speed);
+        last = Instant::now();
+        let out = laser.take_output();
+        if !out.is_empty() {
+            sock.write_all(out.as_bytes())?;
+        }
+        if last_log.elapsed() > Duration::from_secs(1) && (laser.moving() || laser.beam() > 0.0) {
+            let p = laser.pos();
+            println!("  X{:.2} Y{:.2}  laser {}  burned {:.1} mm, standing still with the beam on {:.2} s", p[0], p[1], laser.beam(), laser.burned_mm, laser.still_burn_s);
+            last_log = Instant::now();
+        }
+    }
+}
+
 fn main() -> std::io::Result<()> {
     let args = parse_args();
     let listener = TcpListener::bind((args.host.as_str(), args.port))?;
     println!(
-        "PiLight virtual GRBL laser listening on tcp://{}:{}  (bed {}×{} mm, speed ×{})",
-        args.host, args.port, args.bed.0, args.bed.1, args.speed
+        "PiLight virtual {} laser listening on tcp://{}:{}  (bed {}×{} mm, speed ×{})",
+        if args.marlin.is_some() { "Marlin" } else { "GRBL" }, args.host, args.port, args.bed.0, args.bed.1, args.speed
     );
     for conn in listener.incoming() {
         let sock = conn?;
         let peer = sock.peer_addr().map(|a| a.to_string()).unwrap_or_default();
         println!("client connected: {peer}");
-        if let Err(e) = serve(sock, &args) {
+        if let Err(e) = match args.marlin { Some(e) => serve_marlin(sock, &args, e), None => serve(sock, &args) } {
             println!("client error: {e}");
         }
         println!("client disconnected: {peer}");

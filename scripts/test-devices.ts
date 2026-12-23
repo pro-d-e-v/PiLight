@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { buildIndex } from "./device-index";
 import { onlineState } from "../src/lib/pidev/online";
 import { join, relative } from "node:path";
-import { LASER_CATALOG, addDevice, devicePort, fromCatalog, removeDevice, type CatalogMaker, type CatalogModel } from "../src/lib/laserCatalog";
+import { LASER_CATALOG, addDevice, devicePort, catalogOn, fromCatalog, removeDevice, type CatalogMaker, type CatalogModel } from "../src/lib/laserCatalog";
 import { devicesMatching, matchCatalog } from "../src/lib/pidev/match";
 import { pickSerialPort, socketOf } from "../src/lib/serialPorts";
 import { nothingToCalibrate, tabsFor } from "../src/ui/CalibrateDialog";
@@ -25,6 +25,7 @@ import { checkDevice, deviceModels, readPidev, templateProblems, templateValuePr
 import type { Machine } from "../src/lib/types";
 import { NO_OFFSET, canCalibrate, capsFor, leftoverOffset, linkCaps, measureHow, offsetKey } from "../src/lib/caps";
 import { connKindsFor, connectionOf, familyFor, fitsFound, linksFor, ownJobFile, savesOnly } from "../src/lib/connKinds";
+import { controllerPatch } from "../src/lib/controllerPatch";
 import { fillMachine, ownConnection } from "../src/lib/machineSettings";
 import { makerAppFor, xtoolProfileFor } from "../src/lib/laserCatalog";
 import { pageSendsFor, type MakerPage } from "../src/lib/deviceTabs";
@@ -796,7 +797,7 @@ writeFileSync(join(root, "target/catalog-machines.json"), JSON.stringify(LASER_C
   let pairs = 0;
   for (const m of ms) {
     if (m.controller === "xtool" && !ownDriver(m)) continue;
-    if (m.family === "aliencell" || m.controller === "ruida" || m.controller === "topwisdom" || m.controller === "trocen") continue; // a driver of its own since 2026-12-08, checked below
+    if (m.family === "aliencell" || m.family === "marlin" || m.controller === "ruida" || m.controller === "topwisdom" || m.controller === "trocen") continue; // a driver of its own since 2026-12-08, checked below
     const k = capsFor(m);
     const d = driverOf(m);
     const why = (w: string) => differ.push(`${m.name} (${m.kind}, ${m.motion}): ${w}`);
@@ -1324,6 +1325,26 @@ for (const name of ["F1 / F1 Ultra", "F2", "F2 Ultra", "F2 Ultra UV"]) {
   }
   const f1 = LASER_CATALOG.find((c) => c.maker === "xTool")!.models.find((x) => x.model.startsWith("F1"))!;
   ok(!capsFor(fromCatalog(profiles, "xTool", f1, f1.powers[0])!).jobZ, "F1: no Z steps");
+}
+
+// Marlin: GRBL's controller with a family of its own, a power scale of 0-255, and none of GRBL's $ commands
+{
+  const entry = LASER_CATALOG.find((c) => c.maker === "Marlin")!.models[0];
+  const m = fillMachine(fromCatalog(profiles, "Marlin", entry, 10)!);
+  const k = capsFor(m);
+  ok(driverOf(m)?.id === "marlin" && m.family === "marlin" && m.sMax === 255 && !m.dynamicPower && !m.arcFitting && m.options?.laserPower === "inline", "Marlin: its own driver, S 0-255, constant power, no arcs");
+  ok(k.jog && k.typedGcode && k.gcodeJobs && !k.grblCommands && !entry.verified, "Marlin: moves and takes macros, no $ settings, not verified");
+  ok(connKindsFor(m).map(([c]) => c).join() === "serial,tcp,file" || connKindsFor(m).map(([c]) => c).join() === "serial,tcp", `Marlin: USB and network (${connKindsFor(m).map(([c]) => c)})`);
+  ok(![...catalogOn(profiles, "grbl")].some((c) => c.maker === "Marlin"), "a GRBL laser that was found isn't offered as a Marlin one");
+  const grbl = profiles.find((p) => p.id === "diode-10w")!;
+  const to = { ...grbl, ...controllerPatch(grbl, "marlin") } as Machine;
+  ok(driverOf(to)?.id === "marlin" && to.sMax === 255 && !to.dynamicPower, "Device Settings: choosing Marlin takes its power scale");
+  const back = { ...to, ...controllerPatch(to, "grbl") } as Machine;
+  ok(driverOf(back)?.id === "grbl" && back.family === "", "and choosing GRBL goes back");
+  const dev = deviceFromMachine(profiles, { ...m, options: { laserPower: "fan" } }, { manufacturer: "Me", model: "Printer" });
+  ok(!dev.problems.length && dev.json.driver.id === "marlin" && dev.json.driver.settings?.options?.laserPower === "fan" && dev.json.driver.settings?.sMax === undefined, `Marlin: written as a device (${JSON.stringify(dev.json.driver)})`);
+  const lb = parseLbdev(JSON.stringify({ DeviceList: [{ Name: "Marlin", DisplayName: "My printer 10W", Width: 220, Height: 220, Settings: { BaudRate: 250000 } }] }))[0].patch;
+  ok(lb.family === "marlin" && lb.sMax === 255 && lb.baud === 250000, "a LightBurn file for a Marlin laser sets it up as one");
 }
 
 console.log(failed ? `${failed} check(s) failed` : `All device checks passed (${dirs.length} devices, ${models} lasers, layer fields on ${lasers} lasers at each power).`);

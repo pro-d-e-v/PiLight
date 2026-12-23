@@ -14,7 +14,7 @@ use crate::serialports::PortInfo;
 #[serde(rename_all = "camelCase")]
 pub struct Found {
     pub port: String,
-    /// "grbl" or "ruida"
+    /// "grbl", "marlin" or "ruida"
     pub controller: &'static str,
     /// USB maker / product, when the port says
     pub desc: String,
@@ -30,13 +30,31 @@ pub struct Found {
 /// 1000000: the Monport Mega's older firmware, WeCreat Lumos)
 pub const BAUDS: [u32; 9] = [115200, 57600, 230400, 250000, 921600, 460800, 500000, 9600, 1000000];
 
-/// The speed a laser on this port answers at: `first` (the laser's setting), then the usual ones.
-pub fn find_baud(port: &str, first: u32) -> Option<(u32, Vec<String>)> {
-    std::iter::once(first).chain(BAUDS.into_iter().filter(|&b| b != first)).find_map(|b| ask(port, b).map(|l| (b, l)))
+/// Speeds Marlin boards use, most common first.
+const MARLIN_BAUDS: [u32; 5] = [115200, 250000, 500000, 230400, 57600];
+
+/// How long to listen for an answer; a Marlin board restarts when the port opens, and takes longer to say so.
+const LISTEN: Duration = Duration::from_millis(1800);
+const LISTEN_MARLIN: Duration = Duration::from_millis(5000);
+
+/// The speed a laser on this port answers at: `first` (the laser's setting), then the usual ones. `marlin`: it's set up
+/// as a Marlin laser.
+pub fn find_baud(port: &str, first: u32, marlin: bool) -> Option<(u32, Vec<String>)> {
+    let (bauds, listen): (&[u32], _) = if marlin { (&MARLIN_BAUDS, LISTEN_MARLIN) } else { (&BAUDS, LISTEN) };
+    std::iter::once(first).chain(bauds.iter().copied().filter(|&b| b != first)).find_map(|b| ask_for(port, b, listen).map(|l| (b, l)))
+}
+
+/// It's Marlin: its welcome says so, or it doesn't know GRBL's questions and says that in its own way.
+pub fn is_marlin(lines: &[String]) -> bool {
+    lines.iter().any(|l| l.starts_with("echo:Unknown command") || l.starts_with("echo:Marlin") || l.contains("FIRMWARE_NAME:Marlin") || l.starts_with("Marlin "))
 }
 
 /// Talk to one port at one speed; Some(lines) if a laser controller answered.
 pub fn ask(port: &str, baud: u32) -> Option<Vec<String>> {
+    ask_for(port, baud, LISTEN)
+}
+
+fn ask_for(port: &str, baud: u32, listen: Duration) -> Option<Vec<String>> {
     let mut sp = serialport::new(port, baud).timeout(Duration::from_millis(20)).open().ok()?;
     // many boards reset when the port opens; give them a moment to boot
     std::thread::sleep(Duration::from_millis(600));
@@ -47,7 +65,7 @@ pub fn ask(port: &str, baud: u32) -> Option<Vec<String>> {
     let start = Instant::now();
     let mut last = Instant::now();
     let mut buf = [0u8; 512];
-    while start.elapsed() < Duration::from_millis(1800) {
+    while start.elapsed() < listen {
         match sp.read(&mut buf) {
             Ok(n) if n > 0 => {
                 text.extend_from_slice(&buf[..n]);
@@ -72,7 +90,7 @@ pub fn ask(port: &str, baud: u32) -> Option<Vec<String>> {
         let low = l.to_lowercase();
         low.starts_with("grbl") || low.starts_with("[ver:") || low.starts_with("$13") || low.starts_with("$30=") || low.contains("grblhal") || low.contains("fluidnc")
     });
-    laserish.then_some(lines)
+    (laserish || is_marlin(&lines)).then_some(lines)
 }
 
 /// FTDI's USB vendor id: the chip Ruida controllers have on their USB socket.
@@ -97,9 +115,10 @@ fn find_on(ports: Vec<PortInfo>, ruida: &dyn Fn(&str) -> Option<String>, ask: &d
                 let firmware = lines
                     .iter()
                     .find(|l| l.to_lowercase().starts_with("grbl") || l.starts_with("[VER:"))
-                    .cloned()
-                    .unwrap_or_else(|| "GRBL-compatible".into());
-                out.push(Found { port: port.clone(), controller: "grbl", desc: desc.clone(), baud, firmware, lines });
+                    .cloned();
+                let marlin = firmware.is_none() && is_marlin(&lines);
+                let firmware = firmware.unwrap_or_else(|| if marlin { "Marlin firmware" } else { "GRBL-compatible" }.into());
+                out.push(Found { port: port.clone(), controller: if marlin { "marlin" } else { "grbl" }, desc: desc.clone(), baud, firmware, lines });
                 break;
             }
         }
@@ -132,5 +151,14 @@ mod tests {
         assert_eq!(got, [("ruida", "ruida", "Ruida controller (card 6510)"), ("grbl-ftdi", "grbl", "Grbl 1.1h"), ("grbl-ch340", "grbl", "Grbl 1.1h")]);
         // the Ruida heard no GRBL, and a chip no Ruida has wasn't asked as one
         assert_eq!(*said.borrow(), ["ruida ruida", "ruida grbl-ftdi", "grbl grbl-ftdi", "grbl grbl-ch340"]);
+    }
+
+    #[test]
+    fn a_marlin_laser_is_found_as_one() {
+        // a 3D printer's board, or a Snapmaker, asked GRBL's questions
+        let marlin = |_: &str, b: u32| (b == 250_000).then(|| vec!["echo:Unknown command: \"$I\"".to_string(), "ok".into()]);
+        let f = find_on(vec![port("snap", 0x1a86)], &|_| None, &marlin);
+        assert_eq!((f[0].controller, f[0].baud), ("marlin", 250_000));
+        assert!(!is_marlin(&["Grbl 1.1h".into(), "ok".into()]));
     }
 }

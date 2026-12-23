@@ -17,6 +17,7 @@ pub mod moves;
 mod scan;
 pub mod kerf;
 pub mod nest;
+pub mod marlin;
 pub mod output;
 pub mod picture_outline;
 pub mod plan;

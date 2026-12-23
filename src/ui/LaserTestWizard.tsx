@@ -111,7 +111,7 @@ function Wizard({ machine, runBy }: { machine: Machine | null; runBy?: "pilight"
 
   // ---- no homing: the laser doesn't know where its head is, so the square goes where the head is
   const homes = useStore((x) => !!x.machine?.homeOnConnect); // set from the laser's own $22 on connecting
-  const noHome = mine && caps.grblCommands && machine?.motion === "gantry" && !homes;
+  const noHome = mine && (caps.grblCommands || caps.typedGcode) && machine?.motion === "gantry" && !homes;
   useEffect(() => { setJobsHere(noHome); return () => setJobsHere(false); }, [noHome]);
 
   useEffect(() => { if (watching && (running || framing)) did.current = true; }, [watching, running, framing, s.at]);

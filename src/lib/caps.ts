@@ -44,6 +44,8 @@ export interface Caps {
   jog: boolean;
   /** takes GRBL commands ($ settings read on connect, $H, macros, the G-code tab, USB speed found by PiLight) */
   grblCommands: boolean;
+  /** takes G-code moves and macros line by line, without GRBL's $ settings */
+  typedGcode: boolean;
   /** jobs are plain G-code PiLight writes: the G-code tab (start / end of each job) applies */
   gcodeJobs: boolean;
   /** jobs and frames start at the head (G92 X0 Y0), or after M28 with Home first */
@@ -101,7 +103,7 @@ export function capsFor(m: M | null | undefined): Caps {
   const d = ownDriver(m);
   const c = m ? driverCaps(m) : {};
   const more = {
-    jog: !!c.jog, grblCommands: !!c.grblCommands, gcodeJobs: !!c.gcodeJobs, headOrigin: !!c.headOrigin, homeFirstSwitch: !!c.homeFirstSwitch,
+    jog: !!c.jog, grblCommands: !!c.grblCommands, typedGcode: !!c.typedGcode, gcodeJobs: !!c.gcodeJobs, headOrigin: !!c.headOrigin, homeFirstSwitch: !!c.homeFirstSwitch,
     buttonStart: !!c.buttonStart, panelStart: !!c.panelStart, noFrame: !!c.noFrame, frameWaits: !!c.frameWaits, lastJob: !!c.lastJob, recorder: c.recorder ?? null, powerKnown: c.powerKnown ?? null,
     corFile: !!c.corFile, galvoCard: !!d?.galvoCard, galvoRotary: !!c.galvoRotary, jobZ: m?.motion !== "galvo" || !!c.gcodeJobs || !!c.galvoZ, noRotary: !!c.noRotary, label: d?.label ?? "", makerApp: d?.makerApp ?? null, note: d?.note ?? null,
   };

@@ -51,8 +51,8 @@ pub trait Connect: Sync {
 }
 
 /// Every plug-in's session.
-pub fn connectors() -> [&'static dyn Connect; 8] {
-    [&session::GRBL_CONNECT, &session::ALIENCELL_CONNECT, &session::XTOOL_D_CONNECT, &session::XTOOL_S1_CONNECT, &session::XTOOL_V2_CONNECT, &bsl_session::CONNECT, &jcz_session::CONNECT, &session::RUIDA_CONNECT]
+pub fn connectors() -> [&'static dyn Connect; 9] {
+    [&session::GRBL_CONNECT, &session::ALIENCELL_CONNECT, &session::MARLIN_CONNECT, &session::XTOOL_D_CONNECT, &session::XTOOL_S1_CONNECT, &session::XTOOL_V2_CONNECT, &bsl_session::CONNECT, &jcz_session::CONNECT, &session::RUIDA_CONNECT]
 }
 
 pub fn connector(id: &str) -> Option<&'static dyn Connect> {
@@ -99,6 +99,16 @@ pub fn connect(app: AppHandle, state: &State<AppState>, id: u64, kind: &str, add
     route(kind, &machine)?.open(&cx, kind, address, machine)
 }
 
+/// A USB serial port or a network socket; everything over it goes in the connection log.
+pub fn open_link(kind: &str, address: &str, machine: &Machine) -> Result<Box<dyn Link>, String> {
+    let link: Box<dyn Link> = match kind {
+        "serial" => Box::new(SerialLink::open(address, machine.baud)?),
+        "tcp" => Box::new(TcpLink::open(address)?),
+        other => return Err(format!("unknown connection type {other}")),
+    };
+    Ok(Box::new(link::Logged::new(link)))
+}
+
 /// Lasers that take G-code line by line (GRBL, the xTool D-series and S1 over USB or the network), and the virtual
 /// laser.
 pub fn stream(cx: &Cx, kind: &str, address: &str, machine: Machine, flow: Flow) -> R<()> {
@@ -127,12 +137,8 @@ pub fn stream(cx: &Cx, kind: &str, address: &str, machine: Machine, flow: Flow) 
                 }),
             ))
         }
-        "serial" => Box::new(SerialLink::open(address, machine.baud)?),
-        "tcp" => Box::new(TcpLink::open(address)?),
-        other => return Err(format!("unknown connection type {other}")),
+        other => open_link(other, address, &machine)?,
     };
-    // everything over USB and the network goes in the connection log (not the virtual laser)
-    let link: Box<dyn Link> = if kind == "virtual" { link } else { Box::new(link::Logged::new(link)) };
     cx.start(move |app, rx| session::run_grbl(app, link, machine, rx, flow));
     Ok(())
 }

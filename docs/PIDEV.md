@@ -84,7 +84,7 @@ Everything is optional unless marked **required**. Units: mm, mm/s, %, kHz, ns, 
   },
 
   "driver": {                                  // required: which PiLight driver, and that driver's own settings
-    "id": "jcz",                               // grbl | xtool-v2 | xtool-d | jcz | bsl | ruida | topwisdom | trocen
+    "id": "jcz",                               // grbl | marlin | xtool-v2 | xtool-d | jcz | bsl | ruida | topwisdom | trocen
     "minDriverVersion": 1,                     // refuse to load on a PiLight whose driver is older
     "settings": { … }                          // checked against the driver's schema (§6)
   },
@@ -200,6 +200,7 @@ Drivers stay code in PiLight, so a device file can't add new behaviour on its ow
 | Driver | `driver.settings` holds |
 | --- | --- |
 | `grbl` | `sMax`, `maxRate`, `accel`, `baud`, `dynamicPower`, `arcFitting`, `homeOnConnect`, `zReverse`, `gcode` (header / start / end, air on / off, after each rapid move). Gantries, and galvos whose controller takes G-code and moves its own mirrors (WeCreat Lumos, Longer Nano); diode, CO2 and fiber |
+| `marlin` | `sMax` (255 by default), `maxRate`, `accel`, `baud`, `homeOnConnect`, `zReverse`, `gcode`, and the option `laserPower`: `inline` (M3 I, a power on each move), `onOff` (M3 / M5 between moves) or `fan` (M106 / M107). Gantries |
 | `xtool-v2` / `xtool-d` | `profile` (§6.3), its options (`rasterRules`, `jobFormat`, `jobStart`, `camera`, `focus`), `homeFirst`, camera and Measure data (today's `XtoolProfile`), red-dot offset |
 | `jcz` | `maxRate` (top travel speed, mm/min, for time estimates), `fieldSize`, `galvo2IsX`, axis `reverse` / `scale`, `offset` / `angle`, delays, jump speeds, `frameSpeed`, `maxSpeed`, `tickle`, `fpk`, red-dot settings |
 | `bsl` | the same galvo block as `jcz`, plus `pwm` |

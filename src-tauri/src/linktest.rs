@@ -156,12 +156,17 @@ fn serial(port: &str, machine: &Machine) -> Result<String, String> {
         return Ok(format!("A {} answered on {port}.", crate::session::ruida_identify_usb(port, machine)?));
     }
     // the laser's own speed first, then the other usual ones (the wizard switches to the one that answers)
-    if let Some((baud, lines)) = crate::probe::find_baud(port, machine.baud) {
+    if let Some((baud, lines)) = crate::probe::find_baud(port, machine.baud, machine.family == "marlin") {
+        let marlin = crate::probe::is_marlin(&lines);
+        if marlin != (machine.family == "marlin") && machine.controller == Controller::Grbl && machine.family != "aliencell" {
+            let (is, set) = if marlin { ("Marlin", "GRBL") } else { ("GRBL", "Marlin") };
+            return Err(format!("The laser on {port} runs {is}, not {set}. Add it as a {is} laser, or choose {is} as its controller in Device Settings ▸ Machine."));
+        }
         let fw = lines
             .iter()
             .find(|l| l.to_lowercase().starts_with("grbl") || l.starts_with("[VER:"))
             .cloned()
-            .unwrap_or_else(|| "a GRBL controller".into());
+            .unwrap_or_else(|| if marlin { "Marlin firmware" } else { "a GRBL controller" }.into());
         return Ok(if baud == machine.baud {
             format!("The laser answered on {port}: {fw}.")
         } else {

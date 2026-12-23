@@ -48,7 +48,9 @@ function readDevice(d: Record<string, unknown>): LbDevice {
   else if (!kind.includes("grbl") && !kind.includes("gcode") && !kind.includes("marlin") && !kind.includes("smoothie"))
     notes.push(t("LightBurn's “{Name}” controller is treated as GRBL G-code.", { Name: String(String(d.Name)) }));
   patch.controller = controller;
-  found.push(`controller: ${controller === "grbl" ? (kind.includes("custom gcode") ? "custom G-code" : "GRBL") : controller === "ruida" ? "Ruida" : controller === "topwisdom" ? "TopWisdom" : controller === "trocen" ? "Trocen" : controller === "bsl" ? t("BSL galvo") : t("EZCAD galvo")}`);
+  const marlin = controller === "grbl" && kind.includes("marlin");
+  if (marlin) Object.assign(patch, { family: "marlin", sMax: 255, dynamicPower: false, arcFitting: false } satisfies Partial<Machine>);
+  found.push(`controller: ${controller === "grbl" ? (marlin ? "Marlin" : kind.includes("custom gcode") ? "custom G-code" : "GRBL") : controller === "ruida" ? "Ruida" : controller === "topwisdom" ? "TopWisdom" : controller === "trocen" ? "Trocen" : controller === "bsl" ? t("BSL galvo") : t("EZCAD galvo")}`);
   if (controller === "bjjcz" || controller === "bsl") Object.assign(patch, { motion: "galvo", origin: "center", kind: "fiber" } satisfies Partial<Machine>);
 
   const w = num(d.Width), h = num(d.Height);

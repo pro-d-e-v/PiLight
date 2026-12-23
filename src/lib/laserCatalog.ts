@@ -177,7 +177,8 @@ export function grblCatalog(profiles: Pick<Machine, "id" | "controller">[], list
 
 /** The makers and models on one controller (a GRBL board, a BSL or JCZ galvo card…). */
 export function catalogOn(profiles: Pick<Machine, "id" | "controller">[], controller: string, list: CatalogMaker[] = LASER_CATALOG): CatalogMaker[] {
-  const ctl = (x: CatalogModel) => x.patch?.controller ?? profiles.find((p) => p.id === x.base)?.controller;
+  // a Marlin board isn't one of GRBL's, though PiLight keeps it under the same controller
+  const ctl = (x: CatalogModel) => x.base === "marlin" ? "marlin" : x.patch?.controller ?? profiles.find((p) => p.id === x.base)?.controller;
   return list.map((c) => ({ ...c, models: c.models.filter((x) => ctl(x) === controller) })).filter((c) => c.models.length > 0);
 }
 

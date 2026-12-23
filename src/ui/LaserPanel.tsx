@@ -2,7 +2,7 @@ import { isBlade, isCutter } from "../lib/blade";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { MacroButton } from "./Macros";
-import { isGrbl } from "../lib/macros";
+import { takesGcode } from "../lib/macros";
 import { runKey } from "../lib/runOnly";
 import { clearConsole, getState, setState, toast, useStore, type ConnKind } from "../lib/store";
 import { canAutoFocus, canJogZ, connectLaser, disconnectLaser, exportMachineFile, focusLaser, openLaserTest, connectOrOffer, frameJob, jogZ, pauseResume, rotaryJog, showRedDot, startJob, stopLaser } from "../lib/actions";
@@ -74,7 +74,7 @@ function StartFromBox() {
         options={[["absolute", t("Absolute")], ["current", t("Current position")], ["user", t("User origin")]]}
         hint={t("Where the job is placed: as on the design (Absolute), at the head, or at an origin you set")}
       />
-      {(sf.mode !== "absolute" || isGrbl(machine)) && (
+      {(sf.mode !== "absolute" || takesGcode(machine)) && (
         <div className="start-from-row">
           {sf.mode !== "absolute" && (
             <div className="anchor-grid" title={sf.mode === "current" ? t("Job origin: the point of the design that lands on the head") : t("Job origin: the point of the design that lands on the origin")}>

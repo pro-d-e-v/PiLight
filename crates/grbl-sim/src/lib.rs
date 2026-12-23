@@ -7,6 +7,8 @@
 //! Feed it bytes with [`Emulator::feed`], advance time with
 //! [`Emulator::tick`], and read replies with [`Emulator::take_output`].
 
+pub mod marlin;
+
 use std::collections::{BTreeMap, VecDeque};
 
 use serde::Serialize;

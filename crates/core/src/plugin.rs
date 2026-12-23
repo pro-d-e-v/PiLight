@@ -380,6 +380,28 @@ impl LaserPlugin for Aliencell {
     }
 }
 
+/// Marlin firmware (3D printers with a laser head, Snapmaker): `crate::marlin`. A GRBL-style laser of protocol family
+/// "marlin", with its own session (`src-tauri/src/session/marlin.rs`). Not yet run on a real one (2026-12-23).
+struct Marlin;
+
+impl LaserPlugin for Marlin {
+    fn id(&self) -> &'static str {
+        "marlin"
+    }
+    fn name(&self) -> &'static str {
+        "Marlin G-code"
+    }
+    fn controller(&self) -> Controller {
+        Controller::Grbl
+    }
+    fn file_ext(&self) -> &'static str {
+        "gcode"
+    }
+    fn emit(&self, job: &Job, m: &Machine) -> Result<Payload, String> {
+        Ok(Payload::Text(crate::marlin::emit(job, m)))
+    }
+}
+
 /// Aliencell's own connection (ZeroMQ requests)
 pub const ALIENCELL_PORT: u16 = 6688;
 
@@ -551,6 +573,7 @@ impl LaserPlugin for Planned {
 
 static GRBL: Grbl = Grbl;
 static ALIENCELL: Aliencell = Aliencell;
+static MARLIN: Marlin = Marlin;
 static XTOOL_V2: XtoolV2 = XtoolV2;
 // the D-series' own Wi-Fi connection (the S1 is USB only)
 static XTOOL_D: XtoolGcode = XtoolGcode { id: "xtool-d", name: "xTool D-series", net: Some(NetFind { port: 8080, conn_kind: "xtool-wifi" }) };
@@ -571,8 +594,8 @@ static TROCEN: Trocen = Trocen;
 
 /// Every plug-in PiLight has. Finding lasers on the network tries them in this order (an xTool that answers on
 /// both its connections is the newer one; an Aliencell answers on its own and on GRBL's).
-pub fn plugins() -> [&'static dyn LaserPlugin; 10] {
-    [&XTOOL_V2, &XTOOL_D, &ALIENCELL, &GRBL, &XTOOL_S1, &JCZ, &BSL, &RUIDA, &TOPWISDOM, &TROCEN]
+pub fn plugins() -> [&'static dyn LaserPlugin; 11] {
+    [&XTOOL_V2, &XTOOL_D, &ALIENCELL, &GRBL, &MARLIN, &XTOOL_S1, &JCZ, &BSL, &RUIDA, &TOPWISDOM, &TROCEN]
 }
 
 /// The plug-in and name for a USB device, if a plug-in drives it.
@@ -592,10 +615,11 @@ pub fn plugin_by_id(id: &str) -> Option<&'static dyn LaserPlugin> {
 }
 
 /// The plug-in that drives a laser: by its controller and protocol family (as `driverOf` in drivers.ts).
-/// An Aliencell is a GRBL laser of protocol family "aliencell".
+/// An Aliencell is a GRBL laser of protocol family "aliencell", a Marlin laser one of family "marlin".
 pub fn plugin_for(m: &Machine) -> &'static dyn LaserPlugin {
     match m.controller {
         Controller::Grbl if m.family == "aliencell" => &ALIENCELL,
+        Controller::Grbl if m.family == "marlin" => &MARLIN,
         Controller::Grbl => &GRBL,
         Controller::Bjjcz => &JCZ,
         Controller::Bsl => &BSL,

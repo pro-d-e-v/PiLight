@@ -20,7 +20,7 @@ same laser as before, for every power. Where the data came from:
 - Left out on purpose:
   - galvos (AtomStack P2);
   - CO2 machines on Ruida;
-  - proprietary systems (LaserPecker, FLUX, Emblaser, Snapmaker 2.0 / Artisan);
+  - proprietary systems (LaserPecker, FLUX, Emblaser, Snapmaker 2.0 / Artisan, which run Marlin: see `com.marlin.laser`);
   - CNC laser modules;
   - models whose controller couldn't be confirmed (AtomStack Wand / Wand Mini / Flex / P3 Pro / AE85, BlazeX M2 Pro,
     FABOOL).

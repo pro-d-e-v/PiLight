@@ -14,7 +14,8 @@ import { sendWorks } from "../lib/verifyLaser";
 import { simulating } from "../lib/connKinds";
 import { backUpLaser, openLaserTest, readDollars } from "../lib/actions";
 import { FRAME_POWER_MAX, finishOf, framePowerPct } from "../lib/frame";
-import { isGrbl } from "../lib/macros";
+import { controllerPatch } from "../lib/controllerPatch";
+import { takesGcode } from "../lib/macros";
 import { capsFor, galvoCard, leftoverOffset, NO_OFFSET } from "../lib/caps";
 import { driverOf, driverOptions } from "../lib/pidev/drivers";
 import { chooseCor } from "../lib/jczFiles";
@@ -196,7 +197,7 @@ export function openNewMachine() {
 
 /** Where the head goes after a job or frame, on lasers whose jobs PiLight ends itself (G-code, and Ruida). */
 function FinishPosition({ m, up }: DeviceTabProps) {
-  if (!isGrbl(m) && m.controller !== "ruida") return null;
+  if (!takesGcode(m) && m.controller !== "ruida") return null;
   const f = finishOf(m);
   const set = (p: Partial<typeof f>) => up({ finishAt: { ...f, ...p } });
   const [x0, y0] = m.origin === "center" ? [-m.bedW / 2, -m.bedH / 2] : [0, 0];
@@ -229,7 +230,7 @@ function MachinePage({ m, up }: DeviceTabProps) {
           <div className="grid2">
             <Select<LaserKind> label={t("Device type")} value={m.kind} onChange={(kind) => up(kind === "plasma" ? plasmaPatch(m) : kind === "blade" ? bladePatch(m) : isCutter(m) ? { kind, fileOnly: false, connKind: undefined } : { kind })} options={[["diode", t("Diode")], ["co2", t("CO2")], ["fiber", t("Fiber")], ["mopa", t("MOPA fiber")], ["uv", t("UV")], ["plasma", t("Plasma")], ["blade", t("Blade (vinyl)")]]} />
             <Select<Machine["motion"]> label={t(t("Motion"))} value={m.motion} onChange={(motion) => up({ motion })} options={[["gantry", t("Gantry (XY)")], ["galvo", t("Galvo (scan head)")]]} />
-            <Select<Controller> label={t(t("Controller"))} value={m.controller} onChange={(controller) => up({ controller })} options={[["grbl", t("GRBL / grblHAL")], ["xtool", "xTool"], ["ruida", t("Ruida")], ["topwisdom", "TopWisdom"], ["trocen", "Trocen"], ["bjjcz", t("BJJCZ / EZCAD")], ["bsl", t("BSL galvo")]]} />
+            <Select<Controller | "marlin"> label={t(t("Controller"))} value={capsFor(m).typedGcode ? "marlin" : m.controller} onChange={(c) => up(controllerPatch(m, c))} options={[["grbl", t("GRBL / grblHAL")], ["marlin", "Marlin"], ["xtool", "xTool"], ["ruida", t("Ruida")], ["topwisdom", "TopWisdom"], ["trocen", "Trocen"], ["bjjcz", t("BJJCZ / EZCAD")], ["bsl", t("BSL galvo")]]} />
             {!isCutter(m) && <Num label={t("Laser power")} unit="W" value={m.watts} min={0.1} step={1} onChange={(watts) => up({ watts })} hint={t("Optical output — used when simulating and for reference")} />}
           </div>
         </section>
@@ -316,7 +317,7 @@ function MotionPage({ m, up }: DeviceTabProps) {
         <section>
           <h3>{t("Motion & power")}</h3>
           <div className="grid2">
-            <Num label={t("Max power value")} value={m.sMax} min={1} step={1} onChange={(sMax) => up({ sMax: Math.round(sMax) })} hint={t("The S value that means 100 % — GRBL's $30 (often 1000, or 255)")} />
+            <Num label={t("Max power value")} value={m.sMax} min={1} step={1} onChange={(sMax) => up({ sMax: Math.round(sMax) })} hint={capsFor(m).typedGcode ? t("The S value that means full power (255 on most Marlin boards)") : t("The S value that means 100 % — GRBL's $30 (often 1000, or 255)")} />
             <Num label={t("Max speed")} unit="mm/s" speedUnit={su} value={m.maxRate / 60} min={0.1} step={1} onChange={(v) => up({ maxRate: v * 60 })} hint={t("Used for travel moves and time estimates (GRBL's $110/$111)")} />
             <Num label={t("Acceleration")} value={m.accel} min={1} step={100} onChange={(accel) => up({ accel })} hint={t("mm/s² — for time estimates ($120/$121)")} />
             <Num label={t("Beam spot")} unit="mm" value={m.spot} min={0.01} step={0.01} onChange={(spot) => up({ spot })} hint={t("Burned line width, for simulating and default line intervals")} />
@@ -330,7 +331,7 @@ function MotionPage({ m, up }: DeviceTabProps) {
           <h3>{t("Z axis")}</h3>
           <div className="row">
             {capsFor(m).jobZ
-              ? <Toggle label={t("Motorized Z (head or bed)")} value={m.zAxis} onChange={(zAxis) => up({ zAxis })} hint={t("Lets layers set a focus offset and step down each pass. Moves are relative to {v}", { v: String(m.options?.jobZ === "focus" ? t("where the laser focused when you last pressed Measure") : t("wherever focus is when the job starts")) }) + (capsFor(m).grblCommands ? `. ${t("The Move pane also gets Z up and down buttons")}` : "")} />
+              ? <Toggle label={t("Motorized Z (head or bed)")} value={m.zAxis} onChange={(zAxis) => up({ zAxis })} hint={t("Lets layers set a focus offset and step down each pass. Moves are relative to {v}", { v: String(m.options?.jobZ === "focus" ? t("where the laser focused when you last pressed Measure") : t("wherever focus is when the job starts")) }) + (capsFor(m).grblCommands || capsFor(m).typedGcode ? `. ${t("The Move pane also gets Z up and down buttons")}` : "")} />
               : <div className="muted-text">{t("PiLight can't move this device's Z during a job yet.")}</div>}
             {m.zAxis && capsFor(m).jobZ && !capsFor(m).galvoCard && m.options?.jobZ !== "focus" && <Toggle label={t("Reverse Z")} value={m.zReverse} onChange={(zReverse) => up({ zReverse })} hint={t("Turn on if going deeper into the material is +Z on this machine (the bed moves up), rather than −Z (the head moves down)")} />}
           </div>
@@ -481,11 +482,12 @@ function ControllerSection({ m, up }: DeviceTabProps) {
     }
   };
   // nothing of its own to say, and the driver's choices are right below (a Ruida)
-  if (!grbl && !m.virtualLaser && choicesOf(m).length) return null;
+  const faint = takesGcode(m); // frames with a faint beam
+  if (!faint && choicesOf(m).length) return null;
   return (
     <section>
       <h3>{t("Controller")}</h3>
-      {!grbl && <div className="muted-text">{t("This machine's driver handles its own connection settings.")}</div>}
+      {!faint && <div className="muted-text">{t("This machine's driver handles its own connection settings.")}</div>}
       {grbl && (
         <>
           <Toggle label={t("Dynamic power (M4)")} value={m.dynamicPower} onChange={(dynamicPower) => up({ dynamicPower })} hint={t("Power follows speed through corners — best for engraving. Off = constant power (M3)")} />
@@ -498,8 +500,8 @@ function ControllerSection({ m, up }: DeviceTabProps) {
           </div>
         </>
       )}
-      {/* GRBL lasers and the virtual laser (a GRBL simulation) */}
-      {(grbl || m.virtualLaser) && (
+      {/* GRBL and Marlin lasers and the virtual laser (a GRBL simulation) */}
+      {faint && (
         // the checkbox with its power (% of full) right beside it, no label, greyed while off: it's never more than 5 (the user)
         <div className="frame-low">
           <Toggle label={t("Frame with the laser")} value={!!m.frameLowPower} onChange={(frameLowPower) => up({ frameLowPower })} hint={t("Frame traces the outline with a faint beam you can see on the material, rather than with the laser off. It can mark some materials: keep the power as low as still shows")} />

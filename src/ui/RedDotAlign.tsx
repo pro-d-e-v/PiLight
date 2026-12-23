@@ -6,7 +6,7 @@ import { flat } from "../lib/galvoCal";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { jog, stopLaser } from "../lib/actions";
-import { isGrbl } from "../lib/macros";
+import { takesGcode } from "../lib/macros";
 import { saveMachine } from "../lib/machineSettings";
 import { getState, makeLayer, toast, useStore } from "../lib/store";
 import type { Doc, GalvoSettings, Machine, Path } from "../lib/types";
@@ -202,7 +202,7 @@ export function HeadDotAlign({ m }: { m: Machine }) {
   const [err, setErr] = useState("");
   const ready = connected && id === m.id && !!status?.hasPos;
   // PiLight engraves the cross and jogs the head itself on GRBL lasers; on others the dot is measured by hand
-  if (!isGrbl(m)) {
+  if (!takesGcode(m)) {
     return (
       <p className="muted-text">
         {t("On this laser, measure it by hand: engrave a small cross, move the head until the dot sits on it, and type how far right and towards the front of the beam the dot is in Device Settings ▸ Machine ▸ Dot offset X / Y.")}

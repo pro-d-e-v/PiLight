@@ -1,0 +1,12 @@
+{
+  "pidev": 1,
+  "id": "com.marlin.laser",
+  "version": "1.0.0",
+  "manufacturer": "Marlin",
+  "model": "Laser",
+  "author": "PiLight",
+  "about": "For any laser whose controller runs Marlin firmware with its laser support, such as a laser head on a 3D printer. PiLight's Marlin support hasn't been tried on a real laser yet: start with a small job at low power, and stay with the laser. Set the work area to your laser's own. If the laser doesn't come on, change how it is switched in Device Settings.",
+  "laser": { "kind": "diode", "motion": "gantry", "watts": [5, 10, 20, 40], "workArea": { "x": 300, "y": 300 } },
+  "driver": { "id": "marlin" },
+  "connect": { "start": "usb", "usb": {}, "wifi": {}, "ethernet": {} }
+}

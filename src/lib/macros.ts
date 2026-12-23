@@ -39,6 +39,20 @@ export const STARTERS: Omit<Macro, "id">[] = [
   { name: "Test dot", gcode: "G91\nM3 S10 ; 1 % power\nG1 X0.1 F100\nM5\nG90", color: "#c2562f" },
 ];
 
+/** The same for a laser on Marlin, which has none of GRBL's $ commands. */
+export const MARLIN_STARTERS: Omit<Macro, "id">[] = [
+  { name: "Home", gcode: "G28 X Y ; find the home switches" },
+  { name: "Go to origin", gcode: "G90\nG0 X0 Y0 F3000" },
+  { name: "Laser off", gcode: "M5" },
+  { name: "Laser info", gcode: "M115 ; firmware version and options" },
+  { name: "Laser settings", gcode: "M503 ; list the laser's settings in the Console" },
+];
+
+/** What the macro list starts with on a Marlin laser. */
+export const MARLIN_MACROS: Macro[] = MARLIN_STARTERS.map((s, i) => ({ id: `m-marlin-${i}`, ...s }));
+
+export const startersFor = (m: Machine | null) => (m && capsFor(m).typedGcode ? MARLIN_STARTERS : STARTERS);
+
 /** The lines a macro sends: comments stripped, blanks dropped. */
 export function macroLines(gcode: string): string[] {
   return gcode
@@ -82,8 +96,9 @@ export function checkMacro(gcode: string): MacroCheck {
   return { fires, leavesRelative: relative, writesSettings: writes, leavesOn: on && fires };
 }
 
-/** Macros are for GRBL lasers (USB, network, and the virtual laser, which is GRBL too). */
-export const isGrbl = (m: Machine | null) => !!m && (capsFor(m).grblCommands || !!m.virtualLaser);
+/** Lasers that take G-code a line at a time: GRBL's (USB, network, and the virtual laser, which is GRBL too) and Marlin's.
+ *  Macros, moving the head to a place, and framing with a faint beam are for these. */
+export const takesGcode = (m: Machine | null) => !!m && (capsFor(m).grblCommands || capsFor(m).typedGcode || !!m.virtualLaser);
 
 /** The list a laser without macros of its own starts from (macros.json from before 2026-12-03, or the defaults). */
 export async function loadMacros(): Promise<Macro[]> {

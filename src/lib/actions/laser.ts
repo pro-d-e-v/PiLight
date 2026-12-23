@@ -22,7 +22,7 @@ import { onStart } from "../series";
 import type { ConsoleMsg, Machine, Output } from "../types";
 import { controllerChanges, parseDollars } from "../grblSettings";
 import { frameEnd, frameModeOn, frameMoves, galvoRotaryLoop, galvoRotaryShapes, redDotFrame, shapeMoves } from "../frame";
-import { isGrbl } from "../macros";
+import { takesGcode } from "../macros";
 import { advanceVars, hasVariableText, refreshVariableText } from "./production";
 import { heldToRanges } from "../pidev/layerFields";
 import { runDoc, runKey, runsSelected } from "../runOnly";
@@ -725,7 +725,7 @@ async function frameJobNow(opts: { laserOff?: boolean }) {
   // a frame on the A axis has already turned the object back to where it began
   const back = end ? [`G0 X${end[0].toFixed(3)}${r?.enabled && r.axis === "a" ? "" : ` Y${end[1].toFixed(3)}`}`] : [];
   const sim = simulating(s); // plain GRBL, whatever the laser is
-  const laserOn = opts?.laserOff !== true && !!m.frameLowPower && isGrbl(m) && !dotFrames(m);
+  const laserOn = opts?.laserOff !== true && !!m.frameLowPower && takesGcode(m) && !dotFrames(m);
   if (shapes && !(capsFor(m).headOrigin && !sim)) {
     const traced = shapes.map((sh) => sh.map(([x, y]) => tm(x, y) as [number, number]));
     return api.frameJob(s.session, ["G90", ...shapeMoves(traced, f, sim ? { ...m, sMax: 1000 } : m, laserOn), ...back].join("\n"));
@@ -875,9 +875,9 @@ export function rotaryJog(dir: 1 | -1, step: number, feed: number) {
  *  (gcode.rs `z_dir`). Slow: Z screws are, and GRBL holds it to the laser's own Z speed. */
 export const zLine = (m: Machine, up: number) => `$J=G91 G21 Z${((m.zReverse ? -1 : 1) * up).toFixed(3)} F600`;
 
-/** The Move pane has Z buttons: Device Settings ▸ Motorized Z is on, and the laser takes GRBL's Z jogs (the user,
+/** The Move pane has Z buttons: Device Settings ▸ Motorized Z is on, and the laser takes G-code Z moves (the user,
  *  2026-12-22, PiLight#137). The other drivers' jogs are X and Y only. */
-export const canJogZ = (m: Machine | null | undefined) => !!m?.zAxis && m.motion !== "galvo" && capsFor(m).grblCommands;
+export const canJogZ = (m: Machine | null | undefined) => !!m?.zAxis && m.motion !== "galvo" && (capsFor(m).grblCommands || capsFor(m).typedGcode);
 
 export function jogZ(up: number) {
   const s = getState();
