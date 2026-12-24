@@ -83,7 +83,7 @@ pub fn linux_hint() -> Option<String> {
     let in_dialout = std::fs::read_to_string("/etc/group")
         .ok()
         .zip(std::env::var("USER").ok())
-        .map(|(g, u)| g.lines().any(|l| l.starts_with("dialout:") && l.rsplit(':').next().unwrap_or("").split(',').any(|m| m == u)))
+        .map(|(g, u)| g.lines().any(|l| (l.starts_with("dialout:") || l.starts_with("uucp:")) && l.rsplit(':').next().unwrap_or("").split(',').any(|m| m == u)))
         .unwrap_or(true);
     if ch34x && brltty {
         Some("brltty".into())
@@ -94,9 +94,55 @@ pub fn linux_hint() -> Option<String> {
     }
 }
 
+/// Why a serial port wouldn't open, in words. Linux keeps ports for one group (dialout, or uucp on Arch), so a new user
+/// sees the laser's port and is refused: say which group to join, rather than "Permission denied".
+pub fn why_not(port: &str, error: impl std::fmt::Display) -> String {
+    let e = error.to_string();
+    if cfg!(target_os = "linux") && e.to_lowercase().contains("permission denied") {
+        return not_allowed(&port_group(port).unwrap_or_else(|| "dialout".into()));
+    }
+    if e.to_lowercase().contains("no such file") {
+        return format!("{e}. Is the laser plugged in and switched on?");
+    }
+    format!("{e}. Is another program (LightBurn, RDWorks, the manufacturer's app) using it?")
+}
+
+fn not_allowed(group: &str) -> String {
+    format!("this Linux account isn't allowed to use USB serial ports yet. Run \"sudo usermod -aG {group} $USER\", then log out and back in.")
+}
+
+/// The group a port belongs to.
+#[cfg(unix)]
+fn port_group(port: &str) -> Option<String> {
+    use std::os::unix::fs::MetadataExt;
+    group_named(&std::fs::read_to_string("/etc/group").ok()?, std::fs::metadata(port).ok()?.gid())
+}
+#[cfg(not(unix))]
+fn port_group(_: &str) -> Option<String> {
+    None
+}
+
+/// Its name in /etc/group; never root, which nobody should join.
+fn group_named(etc_group: &str, gid: u32) -> Option<String> {
+    let l = etc_group.lines().find(|l| l.split(':').nth(2).and_then(|g| g.parse().ok()) == Some(gid))?;
+    l.split(':').next().filter(|g| gid != 0 && !g.is_empty()).map(String::from)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_refused_port_names_the_group_to_join() {
+        let ubuntu = "root:x:0:\nadm:x:4:syslog\ndialout:x:20:\n";
+        assert_eq!(group_named(ubuntu, 20).as_deref(), Some("dialout"));
+        assert_eq!(group_named("root:x:0:root\nuucp:x:986:\n", 986).as_deref(), Some("uucp"));
+        assert_eq!(group_named(ubuntu, 0), None);
+        assert_eq!(group_named(ubuntu, 99), None);
+        assert!(not_allowed("uucp").contains("usermod -aG uucp $USER"));
+        assert!(why_not("/dev/ttyUSB0", "Device or resource busy").starts_with("Device or resource busy. Is another"));
+        assert!(why_not("/dev/ttyUSB0", "No such file or directory").contains("plugged in"));
+    }
 
     #[test]
     fn usb_names() {

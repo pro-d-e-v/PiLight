@@ -166,7 +166,7 @@ fn start_serial(dir: &std::path::Path, port: &str, baud: u32) -> Result<String, 
     }
     let p2 = port.clone();
     let open: Opener = Box::new(move || {
-        serialport::new(&p2, baud).timeout(Duration::from_millis(20)).open().map_err(|e| format!("Couldn't open {p2}: {e}"))
+        serialport::new(&p2, baud).timeout(Duration::from_millis(20)).open().map_err(|e| format!("Couldn't open {p2}: {}", crate::serialports::why_not(&p2, e)))
     });
     start_bridge(dir, &format!("{port} ({baud} baud)"), open)
 }

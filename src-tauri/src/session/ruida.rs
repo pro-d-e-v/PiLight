@@ -235,7 +235,7 @@ fn open_usb(port: &str, key: Option<u8>) -> Result<(Link_, About), String> {
         .flow_control(serialport::FlowControl::Hardware)
         .timeout(Duration::from_millis(50))
         .open()
-        .map_err(|e| format!("Couldn't open {name}: {e}. Close RDWorks, LightBurn or anything else using the laser, then try again."))?;
+        .map_err(|e| format!("Couldn't open {name}: {}", laserlink::serialports::why_not(name, e)))?;
     usb_link(Box::new(p), name, key)
 }
 

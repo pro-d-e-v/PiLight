@@ -84,7 +84,7 @@ impl SerialLink {
         let port = serialport::new(name, baud)
             .timeout(Duration::from_millis(5))
             .open()
-            .map_err(|e| format!("Could not open {name}: {e}"))?;
+            .map_err(|e| format!("Couldn't open {name}: {}", laserlink::serialports::why_not(name, e)))?;
         Ok(Self { name: name.into(), port })
     }
 }

@@ -516,8 +516,8 @@ connected to another laser over USB in this tab, **Test link** asks you to disco
   PiLight finds the laser again under its new name and says so in the Console.
 - **Windows:** many lasers use a USB serial chip that needs its driver installed before a port appears. The
   manufacturer's site or the manufacturer's app usually has it.
-- **Linux:** your user needs permission to use serial ports. On many systems that means joining the `dialout` group,
-  then logging out and in. On Ubuntu, the braille display service `brltty` can take a CH340 chip so no port appears;
+- **Linux:** your user needs permission to use serial ports. On most systems that means joining the `dialout` group
+  with `sudo usermod -aG dialout $USER` (on Arch the group is `uucp`), then logging out and back in. On Ubuntu, the braille display service `brltty` can take a CH340 chip so no port appears;
   PiLight tells you when it sees that. Remove it with `sudo apt remove brltty`, then unplug the laser and plug it in
   again.
 
