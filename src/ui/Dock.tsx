@@ -10,7 +10,8 @@ import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { Menu } from "@tauri-apps/api/menu";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { usePrefs } from "../lib/prefs";
+import { useThemeSeq } from "../lib/themes";
+import { uiScale } from "../lib/uiScale";
 import {
   ALWAYS, PANES, PANE_IDS, paneTitle, activate, closePane, dockPane, dockWidth, setTabsWidth, floatPane, getLayout, moveFloat, openPanes, placeOf, raiseFloat, resetLayout, saveLayout,
   setDetached, setDrag, setSplit, setWidth, useDock, useDrag, type Drag, type Float, type PaneId, type Where,
@@ -245,7 +246,8 @@ export function DockSidebar() {
   }, [d, topN, botN, win]);
   // wide enough that no tab (or the buttons after them) is cut off: the empty part between them is all that gives
   const [tabsMin, setTabsMin] = useState(0);
-  const scale = usePrefs().uiScale; // the window needs its width in screen units: told again when the size changes
+  useThemeSeq();
+  const scale = uiScale(); // the theme's size: the window needs its width in screen units: told again when the size changes
   useLayoutEffect(() => {
     const strips = [...(ref.current?.querySelectorAll<HTMLElement>(".dock-tabs") ?? [])];
     const measure = () => {

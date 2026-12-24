@@ -32,12 +32,13 @@ the new one.
 
 ## The theme editor (no files needed)
 
-In **Preferences ▸ General ▸ Themes**, choose a theme and press **Edit colors…**.
+In **Preferences ▸ General ▸ Themes**, choose a theme and press **Edit theme…**.
 The theme editor opens at the side of the window:
 
 - every color is listed by what it paints (Window, Text, Selected, Highlights,
   Start / Stop, Design canvas, See-through layers, PiLight word mark), each with
   a color picker and a box you can type any CSS color into;
+- **Text and interface size** makes all of PiLight's text, buttons and panels larger or smaller, from 90% to 200%;
 - see-through colors have a slider for how solid they are;
 - **Light / Dark** says which way text boxes, scroll bars and menus are drawn;
 - **Start again from…** replaces every color with a built-in theme's.
@@ -96,6 +97,8 @@ theme by sending someone the file.
   which way to draw. If it's missing, the base theme's setting is used.
 - **colors**: the colors to change. Names may be written with or without the
   leading `--`.
+- **size** (optional): the size of PiLight's text, buttons and panels in percent: 90, 100, 110, 125, 150, 175 or 200.
+  If it's missing, it's 100.
 - **icons** (optional): the name of an icon set (a folder in your icons
   folder, see below). Choosing the theme in Preferences switches to it too, if
   it's there.

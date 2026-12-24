@@ -257,7 +257,7 @@ To pick one, open [Preferences](#preferences) and use **Themes** on the **Genera
 
 ### Making your own theme
 
-1. Choose the theme closest to what you want and click **Edit colors…**. The theme editor opens at the side of the
+1. Choose the theme closest to what you want and click **Edit theme…**. The theme editor opens at the side of the
    window. (This saves your other preferences first.)
 2. Every color is listed by what it paints, each with a color picker and a box you can type a color into.
    See-through colors also have a slider for how solid they are. **Light** / **Dark** sets whether text boxes,
@@ -271,6 +271,12 @@ button in the editor.
 You can also work with theme files directly. **Make editable copy** writes the theme in use to a file in your themes
 folder, **Themes folder** shows that folder, and **Reload** reads the files again after you've edited them. Theme
 files can be shared: put one in your themes folder and click **Reload** to use it.
+
+### Larger text
+
+A theme also sets how large PiLight's text, buttons and panels are. To make them larger, click **Edit theme…**, choose a
+**Text and interface size** from 90% to 200%, and click **Save theme**. Your design isn't changed, and the menus keep your
+computer's own text size. On Windows, panels in a window of their own stay at 100%.
 
 ### Icons
 
@@ -307,9 +313,6 @@ It happens straight away, without waiting for **OK**.
 
 ### General
 
-- **Text and interface size:** makes all of PiLight's text, buttons and panels larger or smaller, from 90% to 200%. The
-  window changes as you choose; **OK** keeps it and **Cancel** goes back. Your design isn't changed, and the menus keep
-  your computer's own text size.
 - **Themes:** see [Themes](#themes).
 - **Units:** **Millimeters** or **Inches**, and the unit for **Speed**. See [Units](#units).
 - **Keyboard shortcuts:** **PiLight** (single keys such as V, N, B, R and E pick the tools) or **LightBurn**

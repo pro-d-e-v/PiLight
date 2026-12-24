@@ -2,7 +2,8 @@
 // whole window follow. Saving writes an ordinary theme file (docs/THEMES.md),
 // so nobody has to touch JSON. It sits at the side without dimming the app.
 import { t as tr } from "../lib/i18n";
-import { PopSelect } from "./fields";
+import { PopSelect, Segmented } from "./fields";
+import { UI_SCALES } from "../lib/uiScale";
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
@@ -124,7 +125,7 @@ export function ThemeEditor() {
   const set = (k: string, v: string) => { setDraft({ ...draft, colors: { ...draft.colors, [k]: v } }); setDirty(true); };
   const close = () => { applyTheme(prefTheme(getPrefs())); setState({ themeEditor: null }); };
   const cancel = async () => {
-    if (dirty && !(await ask(tr("Throw away your color changes?"), { title: tr("Theme editor"), kind: "warning" }))) return;
+    if (dirty && !(await ask(tr("Throw away your changes to the theme?"), { title: tr("Theme editor"), kind: "warning" }))) return;
     close();
   };
   const nameClash = taken.includes(name.trim().toLowerCase());
@@ -183,7 +184,11 @@ export function ThemeEditor() {
             <span className="spacer" />
             <PopSelect className="auto" value="" placeholder={tr("Start again from…")} onChange={startFrom} hint={tr("Replace every color with a built-in theme's, then adjust")} options={BUILTIN_THEMES.map((t) => ({ value: t.id, label: t.name }))} />
           </div>
-          <div className="muted-text">{tr("The whole window shows your colors as you change them.")}</div>
+          <div className="field">
+            <span className="field-label">{tr("Text and interface size")}</span>
+            <Segmented<string> value={String(draft.size ?? 100)} onChange={(v) => { setDraft({ ...draft, size: v === "100" ? undefined : Number(v) }); setDirty(true); }} options={UI_SCALES.map((n) => [String(n), `${n}%`])} />
+          </div>
+          <div className="muted-text">{tr("The whole window shows your changes as you make them.")}</div>
         </section>
         {GROUPS.map(([title, keys]) => (
           <section key={title}>

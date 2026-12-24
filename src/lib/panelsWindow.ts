@@ -51,7 +51,9 @@ export async function learnPlaces() {
   const of = async (w: TauriWindow): Promise<PagePlace> => {
     const [p, s] = [await w.innerPosition(), await w.scaleFactor()];
     // macOS lays its screens out in points, Windows and Linux in real pixels
-    return /Mac/.test(navigator.platform) ? { x: p.x / s, y: p.y / s, k: uiScale() } : { x: p.x, y: p.y, k: s * uiScale() };
+    // (on Windows the panels' own window doesn't get the theme's size)
+    const z = /Win/.test(navigator.platform) && w.label === "panels" ? 1 : uiScale();
+    return /Mac/.test(navigator.platform) ? { x: p.x / s, y: p.y / s, k: z } : { x: p.x, y: p.y, k: s * z };
   };
   try {
     const own = panelsWin() && (await TauriWindow.getByLabel("panels"));

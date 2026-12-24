@@ -14,7 +14,6 @@ import { resetLayout } from "../lib/dock";
 import { applyMcpPrefs } from "../lib/mcp";
 import { api, inTauri, type McpInfo } from "../lib/api";
 import { applyIcons, iconSetNames, loadIconSetNames, useIconState } from "../lib/iconSets";
-import { applyUiScale, UI_SCALES } from "../lib/uiScale";
 import { t, t as tr } from "../lib/i18n";
 import type { WheelMode } from "../lib/wheel";
 import { isMac } from "../lib/shortcuts";
@@ -50,12 +49,10 @@ export function PreferencesDialog() {
     const saved = getPrefs();
     applyTheme(prefTheme(saved));
     applyIcons(saved.iconSet, saved.iconWeight);
-    applyUiScale(saved.uiScale);
     setState({ prefsOpen: false });
   };
   // icons preview live too
   const pickIcons = (patch: Partial<Prefs>) => { const next = { ...p, ...patch }; setP(next); applyIcons(next.iconSet, next.iconWeight); };
-  const pickScale = (uiScale: number) => { up({ uiScale }); applyUiScale(uiScale); };
   const pickTheme = (patch: Partial<Prefs>) => {
     // a theme that names an icon set (and it's there) switches to it too
     const want = patch.theme ? resolveTheme(prefTheme({ ...p, ...patch })).icons : undefined;
@@ -70,7 +67,6 @@ export function PreferencesDialog() {
     setPrefs(next);
     applyTheme(prefTheme(next));
     applyIcons(next.iconSet, next.iconWeight);
-    applyUiScale(next.uiScale);
     if (nextUnits !== getState().units) setUnits(nextUnits);
     // defaults that also make sense to apply straight away
     const now: Partial<ReturnType<typeof getState>> = { snapGrid: next.snapGridDefault, snapObjects: next.snapObjectsDefault };
@@ -112,11 +108,6 @@ export function PreferencesDialog() {
             {tab === "general" && (
               <>
                 <div className="prefs-col">
-                  <section>
-                    <h3>{t("Text and interface size")}</h3>
-                    <Segmented<string> value={String(p.uiScale)} onChange={(v) => pickScale(Number(v))} options={UI_SCALES.map((n) => [String(n), `${n}%`])} />
-                    <div className="muted-text">{t("Makes all of PiLight's text, buttons and panels larger or smaller. Your design isn't changed.")}</div>
-                  </section>
                   <ThemeSection p={p} onChange={pickTheme} onEdit={() => { ok(); setState({ themeEditor: resolveTheme(prefTheme(p)).id }); }} />
                   <IconsSection p={p} onChange={pickIcons} onCustomize={() => { ok(); setState({ iconsOpen: true }); }} />
                 </div>
@@ -292,7 +283,7 @@ function ThemeSection({ p, onChange, onEdit }: { p: Prefs; onChange: (patch: Par
       />
       <div className="row theme-actions">
         <button className="btn small" onClick={copy} title={t("Write the theme in use to a file in your themes folder, ready to edit")}>{t("Make editable copy")}</button>
-        <button className="btn small primary" onClick={onEdit} title={t("Change the colors of the theme in use with color pickers (built-in themes are saved as your own copy). Saves your preferences first.")}>{t("Edit colors…")}</button>
+        <button className="btn small primary" onClick={onEdit} title={t("Change the colors and the text size of the theme in use (built-in themes are saved as your own copy). Saves your preferences first.")}>{t("Edit theme…")}</button>
         <button className="btn small" onClick={() => invoke("themes_reveal").catch((e) => toast(String(e), "error"))} title={t("Your theme files live here. They can be shared and edited by hand: see docs/THEMES.md.")}>{t("Themes folder")}</button>
         <button className="btn small" onClick={() => loadCustomThemes().then(() => applyTheme(value))} title={t("Read the theme files again after editing them")}>{t("Reload")}</button>
       </div>

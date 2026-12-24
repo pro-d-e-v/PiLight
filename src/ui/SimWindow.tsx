@@ -6,7 +6,6 @@ import { t } from "../lib/i18n";
 import { joinSimLink, type SimSource } from "../lib/simLink";
 import { reloadPrefs, getPrefs } from "../lib/prefs";
 import { applyTheme, prefTheme, loadCustomThemes } from "../lib/themes";
-import { noteUiScale } from "../lib/uiScale";
 import { Sim3D } from "./Sim3D";
 
 export function SimWindow() {
@@ -16,7 +15,6 @@ export function SimWindow() {
     // a theme picked in the main window's Preferences
     const onStorage = () => {
       reloadPrefs();
-      noteUiScale(getPrefs().uiScale);
       loadCustomThemes().then(() => applyTheme(prefTheme(getPrefs())));
     };
     window.addEventListener("storage", onStorage);

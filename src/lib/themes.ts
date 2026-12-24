@@ -2,6 +2,7 @@
 // variables below. Built-in themes live here; your own are JSON files in the
 // app's "themes" folder (see docs/THEMES.md). Missing colors fall back to the
 // theme named in "base".
+import { applyUiScale, isUiScale, keepUiScale, lastUiScale, UI_SCALES } from "./uiScale";
 import { useSyncExternalStore } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -52,6 +53,8 @@ export interface Theme {
   source?: string;
   /** an icon set to switch to with this theme (a folder in the icons folder), if it names one */
   icons?: string;
+  /** size of the text and everything else PiLight draws, in % (uiScale.ts); 100 when it doesn't say */
+  size?: number;
 }
 
 /** The "Pi" of the PiLight word mark: the app icon's blue (its tile, app-icon.svg), the same in every built-in
@@ -208,6 +211,7 @@ export const prefTheme = (p: { theme: string; themeSystem: boolean }) => {
 // ---------------------------------------------------------------- custom themes
 
 let custom: Theme[] = [];
+let customRead = false;
 let problems: string[] = [];
 const subs = new Set<() => void>();
 let seq = 0;
@@ -241,6 +245,7 @@ export function parseThemeFile(file: string, json: string): Theme | string {
     else if (typeof v !== "string" || !COLOR_OK(v)) bad.push(`"${k0}": ${JSON.stringify(v)} isn't a color`);
     else colors[k] = v;
   }
+  if (raw.size !== undefined && !isUiScale(raw.size)) bad.push(`"size": ${JSON.stringify(raw.size)} isn't one of ${UI_SCALES.join(", ")}`);
   if (bad.length) return `${file}: ${bad.join("; ")}`;
   return {
     id: `custom:${file}`,
@@ -249,6 +254,7 @@ export function parseThemeFile(file: string, json: string): Theme | string {
     colors,
     source: file,
     icons: typeof raw.icons === "string" && raw.icons.trim() ? raw.icons.trim() : undefined,
+    size: isUiScale(raw.size) && raw.size !== 100 ? raw.size : undefined,
   };
 }
 
@@ -262,6 +268,7 @@ export async function loadCustomThemes() {
   } catch {
     custom = [];
   }
+  customRead = true;
   emit();
 }
 
@@ -283,7 +290,11 @@ let current = DEFAULT_THEME;
  *  2026-12-21). */
 export function applyTheme(id: string) {
   current = id;
-  paint(resolveTheme(id));
+  const t = resolveTheme(id);
+  // your own theme before its file is read (at launch): the size it had, so the window doesn't jump
+  const size = id.startsWith("custom:") && !customRead ? lastUiScale() : t.size ?? 100;
+  keepUiScale(size);
+  paint(t, size);
 }
 
 /** Show a theme that isn't saved yet (the theme editor's live preview). */
@@ -332,7 +343,8 @@ export function onCanvas(colors: Record<string, string>): Record<"on-canvas" | "
   };
 }
 
-function paint(t: Theme) {
+function paint(t: Theme, size = t.size ?? 100) {
+  applyUiScale(size);
   const root = document.documentElement.style;
   for (const [k] of THEME_VARS) root.setProperty(`--${k}`, t.colors[k] ?? PILIGHT.colors[k]);
   for (const [k, v] of Object.entries(onCanvas(t.colors))) root.setProperty(`--${k}`, v);
@@ -349,7 +361,7 @@ if (typeof window !== "undefined")
 
 /** A theme as a file people can start from (every color written out). */
 export function themeFileJson(t: Theme, name = `${t.name} (my copy)`): string {
-  return JSON.stringify({ name, base: BUILTIN_THEMES.some((b) => b.id === t.id) ? t.id : undefined, dark: t.dark, icons: t.icons, colors: t.colors }, null, 2) + "\n";
+  return JSON.stringify({ name, base: BUILTIN_THEMES.some((b) => b.id === t.id) ? t.id : undefined, dark: t.dark, icons: t.icons, size: t.size, colors: t.colors }, null, 2) + "\n";
 }
 
 /** Read a CSS color variable (for canvases). */

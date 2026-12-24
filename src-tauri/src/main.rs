@@ -869,7 +869,7 @@ fn serial_port_hint() -> Option<String> {
     laserlink::serialports::linux_hint()
 }
 
-/// Preferences ▸ Text and interface size, in %: kept for the windows opened later.
+/// The theme's text and interface size, in %: kept for the windows opened later.
 static UI_SCALE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(100);
 
 fn ui_scale() -> f64 {

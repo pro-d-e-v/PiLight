@@ -6,18 +6,17 @@ import { isSimWindow } from "./lib/simLink";
 import "./styles.css";
 import { getPrefs } from "./lib/prefs";
 import { applyTheme, prefTheme, loadCustomThemes } from "./lib/themes";
-import { applyUiScale, noteUiScale } from "./lib/uiScale";
+import { followUiScale } from "./lib/uiScale";
 import { loadLanguage } from "./lib/i18n";
 import { applyIcons, loadIconSetNames } from "./lib/iconSets";
 
 // macOS draws thin overlay scroll bars itself; Windows and Linux get PiLight's own (styles.css)
 if (!/Mac/.test(navigator.platform)) document.documentElement.classList.add("custom-scrollbars");
 
-// colors before the first paint; custom theme files arrive a moment later
+if (isSimWindow()) followUiScale();
+// colors and size before the first paint; custom theme files arrive a moment later
 applyTheme(prefTheme(getPrefs()));
 loadCustomThemes().then(() => applyTheme(prefTheme(getPrefs())));
-// the text and interface size; the main window sets it for all of them
-(isSimWindow() ? noteUiScale : applyUiScale)(getPrefs().uiScale);
 // the icon set (Preferences ▸ Icons); the main window also sends it to the menus
 if (!isSimWindow()) {
   applyIcons(getPrefs().iconSet, getPrefs().iconWeight);

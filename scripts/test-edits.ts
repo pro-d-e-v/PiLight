@@ -313,7 +313,11 @@ function check(ok: unknown, what: string) {
   check((["mm", "in"] as const).every((u) => [su(u, "s", "mm"), su(u, "min", "mm"), su(u, "s", "in"), su(u, "min", "in")].join() === "mm/s,mm/min,in/s,in/min"), "a picked speed stays with either length unit");
   const { sanitizePrefs } = await import("../src/lib/prefs");
   check([sanitizePrefs({ speedMm: true }), sanitizePrefs({ speedMm: false }), sanitizePrefs({ speedLen: "in", speedMm: true }), sanitizePrefs({ speedLen: "ft" })].map((x) => x.speedLen).join() === "mm,auto,in,auto", "speeds kept in mm by 0.29 stay so");
-  check([sanitizePrefs({}), sanitizePrefs({ uiScale: 150 }), sanitizePrefs({ uiScale: 0 }), sanitizePrefs({ uiScale: 1e9 }), sanitizePrefs({ uiScale: "150" })].map((x) => x.uiScale).join() === "100,150,100,100,100", "the interface size is one of the choices, else 100%");
+  const { parseThemeFile, themeFileJson } = await import("../src/lib/themes");
+  const sized = (size: unknown) => { const x = parseThemeFile("a.json", JSON.stringify({ base: "moss", size })); return typeof x === "string" ? "refused" : x.size ?? 100; };
+  check([undefined, 100, 150, 0, 1e9, "150"].map(sized).join() === "100,100,150,refused,refused,refused", "a theme's size is one of the choices, 100% when it doesn't say");
+  const big = parseThemeFile("a.json", JSON.stringify({ base: "moss", size: 150 }));
+  check(typeof big !== "string" && sized(JSON.parse(themeFileJson(big)).size) === 150, "a copy of a theme keeps its size");
   const { placeBox } = await import("../src/lib/parkParts");
   const off = placeBox({ minX: 0, minY: 0, maxX: 100, maxY: 50 }, { minX: 380, minY: -40, maxX: 500, maxY: 0 }, { w: 400, h: 300 });
   check(off.dx === 300 && off.dy === 0, `parts lying off the work area are packed at its edge (${JSON.stringify(off)})`);
