@@ -2,6 +2,28 @@
 
 Laser design and control for diode, CO2, fiber, MOPA and UV lasers, on Mac, Windows and Linux. Free and open source.
 
+---
+
+## Форк `pro-d-e-v/PiLight` — русская локализация и доработки Box Maker
+
+Сборка на основе актуального `upstream/main` — **PiLight 1.0.0** и коммитов после релиза (Marlin, размер текста и интерфейса, сообщение про `dialout` в Linux). Все наши изменения приняты в оригинальный репозиторий через PR [#157](https://github.com/stevemakeseverything/PiLight/pull/157) (`i18n.mjs`), [#158](https://github.com/stevemakeseverything/PiLight/pull/158) (русская локаль) и [#159](https://github.com/stevemakeseverything/PiLight/pull/159) (Box Maker) и уже вошли в официальный **PiLight 1.0.0**. Готовые сборки форка — в [Releases](https://github.com/pro-d-e-v/PiLight/releases/latest).
+
+**Что есть в этой сборке**
+
+- **Полная русская локализация:** 3528 из 3528 строк интерфейса (меню, панели, Print & Cut, Material Test, Box Maker, диалоги, подсказки). Перевод проверен несколькими моделями и вычитан, исправлены битые тире, латинские суффиксные плейсхолдеры и терминология. Язык — в меню 🌐. Сообщения Rust-бэкенда и страницы справки пока остаются на английском.
+- **Конструктор коробок (Инструменты ▸ Box Maker…, `Ctrl+Shift+B`):**
+  - **шестигранные коробки:** 6 одинаковых стенок на шипах, шестиугольное дно, вставная шестигранная крышка; размер «под ключ», наружные/внутренние размеры, kerf на слой Cut;
+  - **ручное число шипов:** по длине / ширине / высоте для прямоугольной коробки и по стороне / высоте для шестигранной; шипы распределяются равномерно по ребру, допустимо только нечётное количество (чётное округляется вверх);
+  - **отверстие под ручку:** центральное отверстие в крышке (вставной или сдвижной) с задаваемым диаметром; слишком большое отверстие отклоняется с предупреждением;
+  - подписи панелей в предпросмотре уменьшаются под ширину панели и не наезжают друг на друга.
+- **Исправление `scripts/i18n.mjs`:** `npm run i18n` работает в Windows и с путями, содержащими кириллицу; `--check` корректно сравнивает файлы с CRLF.
+
+**English summary:** fork build based on current `upstream/main` (PiLight 1.0.0 plus post-release changes). Our changes were merged upstream via PRs #157–#159 and shipped in PiLight 1.0.0: reviewed Russian localization (3528 strings), Box Maker features (hexagonal boxes, manual finger counts, centred lid hole) and the Windows `i18n.mjs` fix. Windows installer and portable ZIP are attached to Releases.
+
+**Установка (Windows):** скачайте установщик из Releases либо замените `pilight.exe` в установленном PiLight 1.0.0. Настройки, язык, калибровки и материалы хранятся отдельно и при замене не теряются. Сборка из исходников: `npm install`, затем `npm run tauri -- build` (нужны Node, Rust и VS Build Tools).
+
+---
+
 **[Download PiLight](https://pilight.app)** · [Help and user guide](https://pilight.app/help/) ·
 [Report a problem](../../issues/new?template=bug.yml) · [Suggest a feature](../../issues/new?template=feature.yml) ·
 [Our mission](https://pilight.app/mission.html) · [PiLight on Discord](https://discord.gg/HMcHHAUmRg)
